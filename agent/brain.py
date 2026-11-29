@@ -599,7 +599,70 @@ def _es_conversacion_de_tablet(mensaje: str, historial: list[dict]) -> bool:
     return bool(_PATRON_TABLET.search(recientes))
 
 
+# ── Errores de escritura frecuentes ("displey", "patalla") y "vidrio" = cristal de pantalla ──
+# Caso real (29 nov 2026): "Cambio de displey" / "El vidrio se rompió" no los reconocía el motor,
+# se delegó a Claude y este inventó $2,900 para un iPhone 12 Pro (lista: $1,400 / $2,100 / $3,400).
+_TYPOS_DISPLAY = re.compile(
+    r"\b(?:displey|displei|displai|dispaly|disply|dispay|dsiplay|dysplay|diplay|displya|dispplay)s?\b", re.I)
+_TYPOS_PANTALLA = re.compile(r"\b(?:pantala|patalla|pantlla|pnatalla|pantaya|pantaia)s?\b", re.I)
+_VIDRIO_PANTALLA = re.compile(
+    r"(?<!tapa de )(?<!tapa )\bvidrios?\b(?!\s+(?:de\s+)?(?:la\s+|su\s+)?(?:trasero|trasera|atr[aá]s|tapa|c[aá]maras?))", re.I)
+
+
+def _normalizar_typos_display(texto: str) -> str:
+    t = texto or ""
+    t = _TYPOS_DISPLAY.sub("display", t)
+    t = _TYPOS_PANTALLA.sub("pantalla", t)
+    return _VIDRIO_PANTALLA.sub("cristal", t)
+
+
+# ── Seguro final: Claude NUNCA debe dar una cifra de pantalla de iPhone que no esté en la lista ──
+_PATRON_MONTO = re.compile(r"\$\s?(\d{1,3}(?:,\d{3})+|\d{3,6})")
+_PATRON_OTRO_SERVICIO = re.compile(
+    r"\b(mantenimiento|consola|ps[345]|xbox|nintendo|ssd|memoria|laptop|bater[ií]a|tapa|puerto|bocina)\b", re.I)
+
+
+async def _guardia_precio_iphone(respuesta: str, mensaje: str, historial: list[dict],
+                                 modo_domicilio: bool = False) -> str:
+    """Si Claude cotizó una pantalla de iPhone con una cifra que NO está en la lista manual,
+    se reemplaza por la cotización real del motor (todas las calidades)."""
+    try:
+        montos = {int(x.replace(",", "")) for x in _PATRON_MONTO.findall(respuesta or "")}
+        if not montos or _PATRON_OTRO_SERVICIO.search(respuesta or ""):
+            return respuesta
+        usuario = [mensaje] + [h.get("content", "") for h in reversed(historial[-10:]) if h.get("role") == "user"]
+        usuario = [_normalizar_typos_display(u or "") for u in usuario]
+        if not (any(_PATRON_DISPLAY.search(u.lower()) for u in usuario) or _PATRON_DISPLAY.search((respuesta or "").lower())):
+            return respuesta
+        marca = modelo = None
+        for u in usuario:   # el mensaje más reciente que traiga un iPhone con modelo
+            mc, md = _extraer_marca_modelo(u)
+            if mc and md and ALIAS_MARCAS.get(mc) == "IPHONE":
+                marca, modelo = mc, md
+                break
+        if not modelo:
+            return respuesta
+        from agent.pricing import precios_iphone_manuales, _clave_consulta_iphone
+        fila = precios_iphone_manuales().get(_clave_consulta_iphone(modelo)) or {}
+        validos = {v for k, v in fila.items() if k in ("GENERICA", "ORIGINAL", "PREMIUM")}
+        permitidos = validos | {v + 400 for v in validos} | {200, 400}
+        if montos <= permitidos:
+            return respuesta
+        real = _limpiar_respuesta_pricing(await cotizar_con_fallback("iphone", modelo))
+        if not real:
+            return respuesta
+        if modo_domicilio:
+            real = agregar_cargo_domicilio(real)
+        logger.warning(
+            f"[PRICING] GUARDIA: Claude dio {sorted(montos)} para iPhone {modelo}; lista={sorted(validos)} → reemplazado")
+        return real
+    except Exception as e:
+        logger.error(f"[PRICING] Error en guardia de precio iPhone: {type(e).__name__}: {e}")
+        return respuesta
+
+
 async def _intentar_respuesta_pricing_contextual(mensaje: str, historial: list[dict]) -> str | None:
+    mensaje = _normalizar_typos_display(mensaje)
     m = (mensaje or "").lower()
 
     # ── Respuesta afirmativa a la pregunta clarificadora "¿Del display del iPhone 12 Pro?" ──
@@ -1080,7 +1143,7 @@ async def generar_respuesta(
                 f"[{asesor}] Respuesta generada ({uso.input_tokens} in / {uso.output_tokens} out"
                 f" | cache: {cache_leido} leídos, {cache_creado} creados)"
             )
-            return respuesta
+            return await _guardia_precio_iphone(respuesta, mensaje, historial, _modo_domicilio)
 
         except Exception as e:
             error_str = str(e).lower()
