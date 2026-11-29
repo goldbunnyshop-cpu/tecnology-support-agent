@@ -8,7 +8,7 @@ import httpx
 from dataclasses import dataclass
 from fastapi import Request
 import asyncio
-from agent.providers.base import ProveedorWhatsApp, MensajeEntrante, partir_mensaje, PAUSA_ENTRE_MENSAJES
+from agent.providers.base import ProveedorWhatsApp, MensajeEntrante, partir_mensaje, negrita_whatsapp, PAUSA_ENTRE_MENSAJES
 
 logger = logging.getLogger("agentkit")
 
@@ -215,6 +215,7 @@ class ProveedorWhapi(ProveedorWhatsApp):
 
     async def enviar_mensaje(self, destino: str, mensaje: str) -> bool:
         """Envía a un número o a un grupo (group_id con @g.us)."""
+        mensaje = negrita_whatsapp(mensaje)
         partes = partir_mensaje(mensaje)
         if len(partes) > 1:
             ok = True

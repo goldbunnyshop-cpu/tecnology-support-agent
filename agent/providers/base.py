@@ -11,6 +11,16 @@ SEPARADOR_MENSAJES = "[[SIGUIENTE]]"
 PAUSA_ENTRE_MENSAJES = 2  # segundos
 
 
+import re
+
+def negrita_whatsapp(texto):
+    """WhatsApp usa *negrita* (un asterisco). Claude suele escribir **negrita** de Markdown,
+    que en WhatsApp se ve con los asteriscos dobles literales. Se convierte antes de enviar."""
+    if not isinstance(texto, str) or "**" not in texto:
+        return texto
+    return re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"*\1*", texto, flags=re.S)
+
+
 def partir_mensaje(texto) -> list[str]:
     if not isinstance(texto, str) or SEPARADOR_MENSAJES not in texto:
         return [texto]
