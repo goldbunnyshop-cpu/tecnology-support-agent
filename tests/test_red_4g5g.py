@@ -48,3 +48,7 @@ def test_s23_ultra_lista_manual_con_glass():
     r = _cot("SAMSUNG", "S23 ULTRA")
     assert "$2,100" in r and "$4,250" in r and "Servicio de glass: $3,100" in r
     assert "tinta corrida" in r and "lunares" in r and "24 horas" in r
+
+
+def test_s23_ultra_generica_pierde_huella():
+    assert "Pierde la función de huella" in _cot("SAMSUNG", "S23 ULTRA")

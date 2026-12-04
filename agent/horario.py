@@ -3,11 +3,10 @@
 # El bot contesta 24 h (cotiza e informa), pero fuera de horario NO promete atención
 # humana inmediata ("en breve", "en menos de 30 minutos"): dice cuándo se retoma.
 #
-# Horario del módulo (decidido por el dueño):
-#   Lun–Vie 10:00–21:00 · Sáb–Dom 11:00–20:00
-# Los humanos retoman la atención a partir del horario de citas:
-#   Lun–Vie 10:30 · Sáb–Dom 11:30
-# "Fuera de horario" = desde que cierra el módulo hasta las 10:30 / 11:30 del día siguiente.
+# Horario del módulo (decidido por el dueño, dic 2026):
+#   Lunes a domingo 11:00–20:00
+# Los humanos retoman la atención a partir del horario de citas: 11:30 todos los días.
+# "Fuera de horario" = desde que cierra el módulo (20:00) hasta las 11:30 del día siguiente.
 
 import re
 from datetime import date, datetime, time, timedelta
@@ -15,10 +14,8 @@ from zoneinfo import ZoneInfo
 
 ZONA_CDMX = ZoneInfo("America/Mexico_City")
 
-APERTURA_HUMANOS = {0: time(10, 30), 1: time(10, 30), 2: time(10, 30), 3: time(10, 30), 4: time(10, 30),
-                    5: time(11, 30), 6: time(11, 30)}
-CIERRE_MODULO = {0: time(21, 0), 1: time(21, 0), 2: time(21, 0), 3: time(21, 0), 4: time(21, 0),
-                 5: time(20, 0), 6: time(20, 0)}
+APERTURA_HUMANOS = {d: time(11, 30) for d in range(7)}
+CIERRE_MODULO = {d: time(20, 0) for d in range(7)}
 # Horario ESPECIAL de un solo día (fuerza mayor). Se aplica SOLO en la fecha indicada y
 # se apaga solo al día siguiente; no hay que revertir nada.
 #   fecha -> (apertura, cierre)
@@ -73,7 +70,7 @@ def minutos_hasta_apertura(ahora: datetime | None = None) -> int:
 
 
 def texto_retoma(ahora: datetime | None = None) -> str:
-    """'hoy a partir de las 10:30', 'mañana a partir de las 11:30'."""
+    """'hoy a partir de las 11:30', 'mañana a partir de las 11:30'."""
     a = _ahora(ahora)
     ap = proxima_apertura(a)
     hora = ap.strftime("%H:%M").lstrip("0") if ap.hour < 12 else _hora_txt(ap.time())

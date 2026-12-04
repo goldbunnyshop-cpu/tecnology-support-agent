@@ -152,8 +152,7 @@ def obtener_horarios_modulo() -> str:
         String con horarios del módulo
     """
     return """📅 **Nuestros horarios:**
-Lunes a Viernes: 10:00 AM a 9:00 PM
-Sábados y Domingos: 11:00 AM a 8:00 PM
+Lunes a domingo: 11:00 AM a 8:00 PM
 ¡Abiertos los 7 días!"""
 
 
@@ -162,16 +161,10 @@ def obtener_horarios_proximos() -> str:
     ahora = datetime.now(ZONA_MEXICO)
     dia_semana = ahora.weekday()
 
-    # Si es viernes después de las 9 PM o fin de semana después de las 8 PM
-    if dia_semana == 4 and ahora.hour >= 21:  # Viernes noche
-        return "El módulo abre el lunes a las 10:00 AM"
-    elif dia_semana == 5 and ahora.hour >= 20:  # Sábado noche
-        return "El módulo abre el domingo a las 11:00 AM"
-    elif dia_semana == 6 and ahora.hour >= 20:  # Domingo noche
-        return "El módulo abre el lunes a las 10:00 AM"
-    elif ahora.hour < 10 and dia_semana < 5:  # Lunes-viernes antes de 10 AM
-        return "El módulo abre hoy a las 10:00 AM"
-    elif ahora.hour < 11 and dia_semana >= 5:  # Sábado-domingo antes de 11 AM
+    # Lunes a domingo 11:00–20:00
+    if ahora.hour >= 20:
+        return "El módulo abre mañana a las 11:00 AM"
+    elif ahora.hour < 11:
         return "El módulo abre hoy a las 11:00 AM"
     else:
         return "El módulo estará disponible en su próximo horario de atención"

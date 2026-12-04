@@ -23,15 +23,11 @@ _ZONA_MX = ZoneInfo("America/Mexico_City")
 def es_horario_habil() -> bool:
     """
     True si ahora es horario hábil en CDMX:
-      Lunes–viernes: 10:00 – 21:00
-      Sábados–domingos: 11:00 – 20:00
+      Lunes a domingo: 11:00 – 20:00
     """
     ahora = datetime.now(_ZONA_MX)
     hora  = ahora.time().replace(second=0, microsecond=0)
-    if ahora.weekday() <= 4:   # lunes a viernes
-        return dt_time(10, 0) <= hora <= dt_time(21, 0)
-    else:                      # sábado y domingo
-        return dt_time(11, 0) <= hora <= dt_time(20, 0)
+    return dt_time(11, 0) <= hora <= dt_time(20, 0)   # lunes a domingo
 
 _FALLBACK = [
     "Hola, ¿pudiste resolver lo de tu equipo? Aquí seguimos para ayudarte cuando gustes. 😊",

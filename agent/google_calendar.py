@@ -35,18 +35,16 @@ UBICACION_MODULO = (
 )
 
 MSG_FUERA_HORARIO = (
-    "Nuestro horario de citas es de lunes a viernes de 10:30 AM a 8:30 PM "
-    "y sábados y domingos de 11:30 AM a 7:30 PM. "
+    "Nuestro horario de citas es de lunes a domingo de 11:30 AM a 7:30 PM. "
     "¿En qué horario le queda mejor visitarnos? 😊"
 )
 
 
 def _horario_dia(weekday: int) -> tuple[time, time]:
     """Retorna (hora_inicio, hora_fin) según el día de la semana."""
-    if weekday <= 4:  # lunes(0)–viernes(4)
-        return time(10, 30), time(20, 30)  # 10:30 AM – 8:30 PM (último slot 20:00)
-    else:              # sábado(5) y domingo(6)
-        return time(11, 30), time(19, 30)  # 11:30 AM – 7:30 PM (último slot 19:00)
+    # Lunes a domingo: módulo 11:00–20:00. Citas desde 11:30; la última a las 7:30 pm
+    # (media hora antes del cierre). Fin exclusivo 20:00 → último slot 19:30.
+    return time(11, 30), time(20, 0)
 
 DIAS_ES = {
     0: "lunes", 1: "martes", 2: "miércoles", 3: "jueves",

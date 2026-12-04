@@ -13,7 +13,7 @@ negocio:
     reparación y testeo. Se ofrecen refacciones en calidad genérica y tipo original.
     El diagnóstico físico tiene un costo de $200 MXN, toma aproximadamente 2 horas
     y se bonifica si el cliente acepta el presupuesto de reparación.
-  horario: "Lunes a Viernes de 10:00am a 9:00pm, Sábados y Domingos de 11:00am a 8:00pm"
+  horario: "Lunes a domingo de 11:00am a 8:00pm (citas de 11:30am a 7:30pm)"
   ubicacion: "https://maps.app.goo.gl/XdCSu743LpyY6aAt7"
   costo_diagnostico: "$200 MXN (se bonifica si acepta la reparación)"
   tiempo_diagnostico: "Aproximadamente 2 horas"

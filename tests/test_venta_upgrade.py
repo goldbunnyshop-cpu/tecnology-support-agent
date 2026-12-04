@@ -34,7 +34,7 @@ def test_de_madrugada_no_promete_instantes():
     mx = ZoneInfo("America/Mexico_City")
     t = "El precio es variable por el tipo de cambio; en unos instantes le cotizamos. ¿Qué día le queda bien traerla?"
     madrugada = ajustar_promesas(t, datetime(2026, 11, 4, 3, 0, tzinfo=mx))
-    assert "instantes" not in madrugada and "10:30" in madrugada
+    assert "instantes" not in madrugada and "11:30" in madrugada
     assert ajustar_promesas(t, datetime(2026, 11, 4, 13, 0, tzinfo=mx)) == t
     assert ajustar_promesas("En instantes le enviamos el precio.",
                             datetime(2026, 11, 7, 2, 0, tzinfo=mx)).startswith("Le enviamos hoy a partir de las 11:30")

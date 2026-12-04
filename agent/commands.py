@@ -732,7 +732,7 @@ async def procesar_comando_grupo(
         if not phone:
             await _responder("⚠️ Formato: cita: NÚMERO")
             return True
-        msg_txt = "Puedes pasar cuando gustes, sin necesidad de agendar cita. Estamos en:\n\n📍 Plazuela de la Fama 1, Col. La Fama, CDMX\n⏰ Lun-Sab: 10:00-19:00"
+        msg_txt = "Puedes pasar cuando gustes, sin necesidad de agendar cita. Estamos en:\n\n📍 Plazuela de la Fama 1, Col. La Fama, CDMX\n⏰ Lunes a domingo: 11:00 am a 8:00 pm"
         await _notificar_cliente(phone, msg_txt)
         await _responder(f"✅ Info de cita enviada a {phone}")
         return True

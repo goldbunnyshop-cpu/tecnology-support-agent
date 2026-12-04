@@ -55,7 +55,7 @@ RESPUESTA_CLIENTE = (
 
 
 def respuesta_estatus(ahora=None) -> str:
-    """Fuera de horario dice cuándo le confirma el técnico (ej. 'hoy a partir de las 10:30')."""
+    """Fuera de horario dice cuándo le confirma el técnico (ej. 'hoy a partir de las 11:30')."""
     try:
         from agent.horario import fuera_de_horario, texto_retoma
         if fuera_de_horario(ahora):
