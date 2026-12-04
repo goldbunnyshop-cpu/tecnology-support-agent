@@ -33,3 +33,12 @@ def test_cliente_contesta_red_y_se_cotiza():
     h += [{"role": "user", "content": "Sería para un redmi note 13 Pro"}, {"role": "assistant", "content": q}]
     r = asyncio.run(f("es 5g", h))
     assert "$1,728" in r and "$1,608" not in r and "$900" not in r
+
+
+def test_sin_original_x3_mas_300_si_hay_oled_real():
+    # Samsung A54: genérica $849 + "original" de fórmula $1,149 + OLED real $1,812 → sin el $1,149
+    r = _cot("SAMSUNG", "A54")
+    assert "$849" in r and "$1,812" in r and "$1,149" not in r
+    # Sin original real (A05) se queda el piso 600/900
+    r = _cot("SAMSUNG", "A05")
+    assert "$600" in r and "$900" in r

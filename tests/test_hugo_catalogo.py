@@ -31,7 +31,7 @@ def test_red_4g_5g_no_esconde_opciones():
 def test_modelo_pegado_en_catalogo():
     # Catálogo: "REDMI NOTE10PRO" (pegado) y "REDMI NOTE10 PRO" → mismas opciones
     precios, _ = _precios("xiaomi", "redmi note 10 pro")
-    assert {702, 1002, 1680} <= precios   # misma calidad con 2 precios → el más caro
+    assert {702, 1680} <= precios and 1002 not in precios   # el más caro; sin original x3+300 (hay real)
 
 
 def test_regla_x3():

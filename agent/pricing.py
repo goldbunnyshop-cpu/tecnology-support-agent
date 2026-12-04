@@ -1251,6 +1251,7 @@ def formatear_cotizacion_hugo(marca: str, modelo: str, productos: list[dict]) ->
     opciones: list[tuple[str, str, int]] = []   # (categoria, etiqueta, precio)
     vistos: set = set()
     hay_transferencia = False
+    formula_originales: list[tuple[str, str, int]] = []   # "original" de x3 + $300 (no es pieza real)
 
     for p in sorted(productos, key=lambda x: x.get("PRECIO_USD") or 0):
         costo = p.get("PRECIO_USD")
@@ -1264,11 +1265,22 @@ def formatear_cotizacion_hugo(marca: str, modelo: str, productos: list[dict]) ->
             hay_transferencia = True
             continue
         if x3 < LIMITE_SUMA_ORIGINAL:
-            nuevas = [("GENERICA", "Calidad genérica", x3), ("ORIGINAL", "Calidad original", x3 + EXTRA_ORIGINAL)]
+            nuevas = [("GENERICA", "Calidad genérica", x3)]
+            formula_originales.append(("ORIGINAL", "Calidad original", x3 + EXTRA_ORIGINAL))
         else:
             etiqueta = etiqueta_calidad_cliente(p.get("CALIDAD", ""), es_iphone)
             nuevas = [(_categoria_etiqueta(etiqueta), etiqueta, x3)]
         for op in nuevas:
+            if (op[1], op[2]) not in vistos:
+                vistos.add((op[1], op[2]))
+                opciones.append(op)
+
+    # Regla de Christian (dic 2026, caso Samsung A54): la "Calidad original" de x3 + $300 y la de
+    # piso $900 son de fórmula. Si el catálogo trae una original u OLED/AMOLED real, se omiten:
+    # se veían como originales más baratas que la original verdadera.
+    hay_original_real = any(cat in ("ORIGINAL", "OLED") for cat, _e, _p in opciones)
+    if not hay_original_real:
+        for op in formula_originales:
             if (op[1], op[2]) not in vistos:
                 vistos.add((op[1], op[2]))
                 opciones.append(op)
