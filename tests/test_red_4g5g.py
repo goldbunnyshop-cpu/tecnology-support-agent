@@ -42,3 +42,9 @@ def test_sin_original_x3_mas_300_si_hay_oled_real():
     # Sin original real (A05) se queda el piso 600/900
     r = _cot("SAMSUNG", "A05")
     assert "$600" in r and "$900" in r
+
+
+def test_s23_ultra_lista_manual_con_glass():
+    r = _cot("SAMSUNG", "S23 ULTRA")
+    assert "$2,100" in r and "$4,250" in r and "Servicio de glass: $3,100" in r
+    assert "tinta corrida" in r and "lunares" in r and "24 horas" in r

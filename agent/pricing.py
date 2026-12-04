@@ -1014,7 +1014,10 @@ def precios_manuales_otras() -> dict[tuple[str, str], dict]:
                     v = re.sub(r"[^\d]", "", fila.get(col) or "")
                     if v and int(v) > 0:
                         d[cat] = int(v)
-                for col, cat in (("nota_generica", "GENERICA"), ("nota_original", "ORIGINAL")):
+                v = re.sub(r"[^\d]", "", fila.get("glass") or "")
+                if v and int(v) > 0:
+                    d["GLASS"] = int(v)   # servicio de glass (cambio solo del vidrio), opcional
+                for col, cat in (("nota_generica", "GENERICA"), ("nota_original", "ORIGINAL"), ("nota_glass", "GLASS")):
                     if (fila.get(col) or "").strip():
                         d[f"nota_{cat}"] = fila[col].strip()
                 tabla[(marca, _clave_modelo_manual(modelo))] = d
@@ -1042,7 +1045,14 @@ def cotizar_manual_otras(marca: str, modelo: str) -> str | None:
             nota = d.get(f"nota_{cat}", "")
             icono = {"GENERICA": "🔹", "ORIGINAL": "🔸", "PREMIUM": "⭐"}[cat]
             bloques.append(f"{icono} {etiqueta}: ${d[cat]:,} MXN\n{desc}{(' ' + nota) if nota else ''}")
-    bloques.append("Cada display incluye: diagnóstico, garantía de 90 días y cambio el mismo día.\n¿Cuál opción te interesa?")
+    if "GLASS" in d:
+        nota = d.get("nota_GLASS", "")
+        bloques.append(f"🛠️ Servicio de glass: ${d['GLASS']:,} MXN" + (f"\n{nota}" if nota else ""))
+        pie = ("Cada display incluye: diagnóstico, garantía de 90 días y cambio el mismo día "
+               "(el servicio de glass tarda 24 horas).\n¿Cuál opción te interesa?")
+    else:
+        pie = "Cada display incluye: diagnóstico, garantía de 90 días y cambio el mismo día.\n¿Cuál opción te interesa?"
+    bloques.append(pie)
     return ("INFORMACION PARA EL CLIENTE (transmitir tal cual; usar solo las etiquetas "
             "de calidad tal como aparecen, sin agregar otras ni marcas de proveedor):\n\n" + "\n\n".join(bloques))
 
