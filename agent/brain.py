@@ -808,6 +808,22 @@ async def _intentar_respuesta_pricing_contextual(mensaje: str, historial: list[d
         logger.info("[PRICING-DEBUG] Contexto laptop/PC sin marca de celular → delegando a Claude")
         return None
 
+    # ── RESPUESTA A "¿ES 4G O 5G?" ─────────────────────────────────────────────────
+    # pricing._pregunta_red_si_mezcla pregunta la red cuando el modelo tiene pantallas
+    # distintas para 4G y 5G (ej. Redmi Note 13 Pro). Si el cliente contesta "5G", se
+    # cotiza el mismo modelo con esa red.
+    _ult_asist = next((h["content"] for h in reversed(historial) if h["role"] == "assistant"), "")
+    _m_red = re.search(r"para\s+(\S+)\s+(.+?)\s+hay dos versiones con pantalla distinta", _ult_asist, re.I)
+    _red_cli = re.search(r"\b([45])\s*g\b", (mensaje or "").lower())
+    if _m_red and _red_cli:
+        _marca_red = _buscar_ultima_marca_historial(historial) or _m_red.group(1)
+        _modelo_red = f"{_m_red.group(2)} {_red_cli.group(1)}g"
+        logger.info(f"[PRICING-DEBUG] Cliente confirmó red → cotizando {_marca_red} {_modelo_red}")
+        r = await cotizar_con_fallback(_marca_red, _modelo_red)
+        resultado = _limpiar_respuesta_pricing(r)
+        if resultado:
+            return resultado
+
     # ── ANTI-LOOP DE VARIANTE ──────────────────────────────────────────────────────
     # Problema: el agente preguntó "¿cuál variante tienes? (13C / 13 Pro...)" y el
     # cliente respondió "es el Redmi 13". El motor vuelve a llamar cotizar_con_fallback

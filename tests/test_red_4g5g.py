@@ -1,0 +1,35 @@
+# tests/test_red_4g5g.py — Caso real dic 2026: Redmi Note 13 Pro mezclaba pantallas 4G y 5G
+# y mostraba "Calidad original $900" de fórmula junto a la original real.
+import asyncio
+from agent.pricing import obtener_cotizacion_display
+
+
+def _cot(marca, modelo):
+    return asyncio.run(obtener_cotizacion_display(marca, modelo))
+
+
+def test_sin_red_pregunta_4g_5g():
+    r = _cot("XIAOMI", "redmi note 13 pro")
+    assert "4G o 5G" in r and "$" not in r
+
+
+def test_5g_sin_original_de_formula():
+    r = _cot("XIAOMI", "redmi note 13 pro 5g")
+    assert "$600" in r and "$1,728" in r
+    assert "$900" not in r and "$1,608" not in r
+
+
+def test_4g_solo_su_pantalla():
+    r = _cot("XIAOMI", "redmi note 13 pro 4g")
+    assert "$1,608" in r and "$1,728" not in r and "$900" not in r
+
+
+def test_cliente_contesta_red_y_se_cotiza():
+    from agent.brain import _intentar_respuesta_pricing_contextual as f
+    h = [{"role": "user", "content": "¿Cuánto cuesta la reparación de pantalla?"},
+         {"role": "assistant", "content": "¿De qué equipo necesita la reparación de pantalla?"}]
+    q = asyncio.run(f("Sería para un redmi note 13 Pro", h))
+    assert "4G o 5G" in q
+    h += [{"role": "user", "content": "Sería para un redmi note 13 Pro"}, {"role": "assistant", "content": q}]
+    r = asyncio.run(f("es 5g", h))
+    assert "$1,728" in r and "$1,608" not in r and "$900" not in r

@@ -400,6 +400,30 @@ def _filtrar_por_red(productos: list[dict], marca_csv: str, base_q: str, red_q: 
     return filtrados or productos
 
 
+def _pregunta_red_si_mezcla(productos: list[dict], marca: str, marca_csv: str, base_q: str,
+                            modelo_txt: str, red_q: str | None) -> str | None:
+    """Caso real (dic 2026, Redmi Note 13 Pro): el cliente no dijo 4G/5G y el bot mezcló la
+    pantalla del 4G ($1,608) con la del 5G ($1,728). Son piezas distintas: si el catálogo trae
+    pantallas SOLO-4G y SOLO-5G para el modelo, se pregunta la versión antes de cotizar."""
+    if red_q:
+        return None
+    exclusivas = set()
+    for p in productos:
+        redes = set()
+        for (b, _v), r in redes_por_modelo(p.get('DESCRIPCION', ''), marca_csv).items():
+            if b and b.lower() == base_q.lower():
+                redes |= set(r)
+        if len(redes) == 1:
+            exclusivas |= redes
+    if {"4g", "5g"} <= exclusivas:
+        cuerpo = (f"Para {marca} {modelo_txt} hay dos versiones con pantalla distinta: 4G y 5G. "
+                  f"¿Tu equipo es 4G o 5G? Lo puedes ver en Ajustes → Acerca del teléfono, "
+                  f"o en la caja del equipo.")
+        return ("INFORMACION PARA EL CLIENTE (transmitir esta pregunta tal cual; "
+                "NO ofrecer precios todavia hasta que el cliente confirme si es 4G o 5G):\n\n" + cuerpo)
+    return None
+
+
 def _parsear_chunk_descripcion(chunk: str, marca_header: str) -> tuple[str | None, str | None] | None:
     """Aplica reglas por marca a un solo chunk (texto entre dos '/' o el unico)."""
     # Limpiar sufijos de calidad/spec que ensucian el nombre del modelo
@@ -1250,8 +1274,14 @@ def formatear_cotizacion_hugo(marca: str, modelo: str, productos: list[dict]) ->
                 opciones.append(op)
 
     if piso:
-        opciones[:0] = [("GENERICA", "Calidad genérica", PISO_GENERICO),
-                        ("ORIGINAL", "Calidad original", PISO_ORIGINAL)]
+        # Regla de Christian: el piso genérico $600 se queda, pero la "Calidad original $900"
+        # de fórmula se omite si el catálogo ya trae una original/OLED real (se veía más barata
+        # que la original verdadera y confundía al cliente).
+        hay_original_real = any(cat in ("ORIGINAL", "OLED") for cat, _e, _p in opciones)
+        piso_ops = [("GENERICA", "Calidad genérica", PISO_GENERICO)]
+        if not hay_original_real:
+            piso_ops.append(("ORIGINAL", "Calidad original", PISO_ORIGINAL))
+        opciones[:0] = piso_ops
 
     # Misma etiqueta con varios precios (distinto proveedor) → se queda la más cara (regla de Christian)
     por_etiqueta: dict[str, tuple[str, str, int]] = {}
@@ -1431,6 +1461,11 @@ def _resolver_match_hugo(marca: str, modelo: str) -> dict:
         if exactos:
             modelo_completo = _formatear_modelo(base_q, var_q)
             exactos = _filtrar_por_red(exactos, marca_csv, base_q, red_de_query(modelo))
+            pregunta = _pregunta_red_si_mezcla(exactos, marca, marca_csv, base_q,
+                                               modelo_completo.upper(), red_de_query(modelo))
+            if pregunta:
+                logger.info(f"[PRICING] {marca} {modelo_completo}: pantallas 4G y 5G distintas → preguntar red")
+                return {"tipo": "variante", "respuesta": pregunta}
             logger.info(f"[PRICING] Hugo match exacto: {marca} {modelo_completo} ({len(exactos)} productos)")
             return {"tipo": "ok", "modelo": modelo_completo, "productos": exactos}
         # Sin exact: si la variante del cliente es prefijo de variantes mas completas
@@ -1450,6 +1485,10 @@ def _resolver_match_hugo(marca: str, modelo: str) -> dict:
     if variantes_csv == ['__base__']:
         productos_base = [p for p, vs in matches if any(v is None for v in vs)]
         productos_base = _filtrar_por_red(productos_base, marca_csv, base_q, red_de_query(modelo))
+        pregunta = _pregunta_red_si_mezcla(productos_base, marca, marca_csv, base_q,
+                                           base_q.upper(), red_de_query(modelo))
+        if pregunta:
+            return {"tipo": "variante", "respuesta": pregunta}
         logger.info(f"[PRICING] Hugo base sin variantes: {marca} {base_q}")
         return {"tipo": "ok", "modelo": base_q, "productos": productos_base}
 
@@ -1460,6 +1499,10 @@ def _resolver_match_hugo(marca: str, modelo: str) -> dict:
     if '__base__' in variantes_csv:
         productos_base = [p for p, vs in matches if any(v is None for v in vs)]
         productos_base = _filtrar_por_red(productos_base, marca_csv, base_q, red_de_query(modelo))
+        pregunta = _pregunta_red_si_mezcla(productos_base, marca, marca_csv, base_q,
+                                           base_q.upper(), red_de_query(modelo))
+        if pregunta:
+            return {"tipo": "variante", "respuesta": pregunta}
         if productos_base:
             otras = [v for v in variantes_csv if v != '__base__']
             logger.info(

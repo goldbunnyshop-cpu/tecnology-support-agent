@@ -15,7 +15,8 @@ def test_red_4g_5g_no_esconde_opciones():
     # "A15 4G/5G" OLED ($615 × 3 = $1,845) antes no salía ni con "a15" ni con "a15 4g"
     for q in ("a15", "a15 4g"):
         precios, _ = _precios("samsung", q)
-        assert {600, 900, 1845} <= precios, (q, precios)
+        # Con OLED real se omite la "original $900" de fórmula (regla dic 2026)
+        assert {600, 1845} <= precios and 900 not in precios, (q, precios)
     # OPPO A78 4G: el OLED ($778 × 3 = $2,334) no salía
     # Moto G50: el cliente dijo "4g" y el bot le volvía a preguntar 4G o 5G (loop)
     precios, t = _precios("moto", "g50 4g")
@@ -50,7 +51,7 @@ def test_etiquetas_sin_marcas_de_proveedor():
 def test_descripcion_breve_por_calidad_todas_las_marcas():
     _, t = _precios("samsung", "a15")
     assert "🔹 Calidad genérica: $600 MXN\nFunciona bien para uso diario" in t
-    assert "🔸 Calidad original: $900 MXN\nColores, brillo y respuesta táctil como la de fábrica." in t
+    assert "$900" not in t   # hay OLED real → sin original de fórmula
     assert "⭐ Calidad OLED con marco: $1,845 MXN\nPantalla OLED" in t
     # La descripción va una sola vez por calidad y no se repiten etiquetas idénticas
     _, t = _precios("motorola", "edge 40 neo")
