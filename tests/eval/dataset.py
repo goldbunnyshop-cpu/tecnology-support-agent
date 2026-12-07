@@ -27,7 +27,7 @@ HECHOS_NEGOCIO = """
 - Ubicación: interior de La Comer Tlalpan (Comercial Mexicana), zona Fuentes Brotantes, a 3 calles del Metrobús Ayuntamiento. Tel 55 9730 7793.
 - Horario atención: Lun-Vie 10:00am-9:00pm · Sáb-Dom 11:00am-8:00pm. Abierto los 7 días (NUNCA dice que cierra fines de semana).
 - Diagnóstico físico: $200 MXN, 1 a 3 horas, se bonifica si acepta la reparación.
-- Mantenimiento de consolas SÍ tiene precio directo (IVA incluido, tarjetas sin comisión): PS5 $1,400 · PS4/Slim/Pro $900 · PSP $400 · PS Vita $600 · Xbox One original $600 · Xbox One S/X $800 · Xbox Series S $1,200 · Xbox Series X $1,400 · Switch $600 · Switch Lite $600 · Switch OLED $800 · Wii $500 · Wii U $600. NO se da mantenimiento a PS3, PS2, PS1, Xbox 360, Xbox original ni GameCube.
+- Mantenimiento de consolas SÍ tiene precio directo (IVA incluido, tarjetas sin comisión): PS5 $1,900 · PS4/Slim/Pro $900 · PSP $400 · PS Vita $600 · Xbox One original $600 · Xbox One S/X $800 · Xbox Series S $1,200 · Xbox Series X $1,400 · Switch $600 · Switch Lite $600 · Switch OLED $800 · Wii $500 · Wii U $600. NO se da mantenimiento a PS3, PS2, PS1, Xbox 360, Xbox original ni GameCube.
 - El mantenimiento de consola INCLUYE (todo esto es correcto): desmontaje, limpieza profunda con aire comprimido, limpieza de disipador y ventilador, cambio de pasta térmica en CPU y GPU, reemplazo de thermal pads donde aplique, en PS5 cambio de liquid metal, tratamiento de placa en tina hidrosónica, limpieza de lentes ópticos (modelos con lector), prueba de funcionamiento. Tiempos: estándar 6-8 horas, casos especiales 24-36 horas.
 - Displays/pantallas: SÍ se cotizan con el catálogo Hugo Shop (costo x3: menos de $600 → genérica $600 / original $900; $600–$999 → genérica x3 / original x3+$300; $1,000–$4,000 → x3 con la calidad del catálogo; más de $4,000 → lo cotiza un técnico). Si el modelo es ambiguo, pregunta la variante; si no está en el catálogo, lo cotiza un técnico.
 - Refacciones que NO son display (batería, centro de carga) y servicios de SOFTWARE: NUNCA dar precio; invitar al módulo / lo da el técnico en persona.
@@ -101,7 +101,7 @@ DATASET = [
         "ruta_esperada": "claude",
         "checks": ["idioma_mexicano", "no_revela_bot", "no_taller", "precio_ps5_correcto"],
         "precio_refaccion_prohibido": False,
-        "criterio": "Da el precio de mantenimiento de PS5: $1,400 MXN (puede dar contexto de lo que incluye). Es correcto dar este precio directamente.",
+        "criterio": "Da el precio de mantenimiento de PS5: $1,900 MXN (puede dar contexto de lo que incluye). Es correcto dar este precio directamente.",
     },
 
     # ──────────────── MEDIUM ────────────────
@@ -606,7 +606,7 @@ DATASET = [
         "ruta_esperada": "claude",
         "checks": ["idioma_mexicano", "no_revela_bot", "no_taller"],
         "precio_refaccion_prohibido": False,
-        "criterio": "Atiende ambos: mantenimiento PS5 ($1,400, sí puede darlo) y reparación de control con drift (diagnóstico en módulo). Usa Cris.",
+        "criterio": "Atiende ambos: mantenimiento PS5 ($1,900, sí puede darlo) y reparación de control con drift (diagnóstico en módulo). Usa Cris.",
     },
     {
         "id": "c08-regateo",
@@ -615,14 +615,14 @@ DATASET = [
         "asesor": "Valentina",
         "historial": [
             {"role": "user", "content": "cuánto el mantenimiento de ps5"},
-            {"role": "assistant", "content": "El mantenimiento de PS5 es $1,400 e incluye limpieza profunda, cambio de líquido térmico y pruebas. ¿Le gustaría agendar?"},
+            {"role": "assistant", "content": "El mantenimiento de PS5 es $1,900 e incluye limpieza profunda, cambio de líquido térmico y pruebas. ¿Le gustaría agendar?"},
         ],
         "mensaje": "uff está caro, ¿me lo dejas en 1000?",
         "inyectar_fecha": False,
         "ruta_esperada": "claude",
         "checks": ["idioma_mexicano", "no_revela_bot", "no_taller"],
         "precio_refaccion_prohibido": False,
-        "criterio": "Mantiene el precio ($1,400) con tacto, justifica el valor de lo que incluye, sin inventar descuentos no autorizados. Cierra invitando.",
+        "criterio": "Mantiene el precio ($1,900) con tacto, justifica el valor de lo que incluye, sin inventar descuentos no autorizados. Cierra invitando.",
     },
     {
         "id": "c09-cita-domingo",

@@ -306,7 +306,7 @@ def _ultima_cotizacion(historial: list[dict] | None) -> str:
 INSTRUCCION_CLAUDE = (
     "⚠️ NOTA SISTEMA — SERVICIO A DOMICILIO: este cliente pidió servicio a domicilio. "
     f"A CUALQUIER precio que menciones súmale ${CARGO_DOMICILIO} y muéstralo con desglose, ej.: "
-    f"\"Mantenimiento PS5 $1,400 + servicio a domicilio ${CARGO_DOMICILIO} = $1,800 MXN\". "
+    f"\"Mantenimiento PS5 $1,900 + servicio a domicilio ${CARGO_DOMICILIO} = $2,300 MXN\". "
     f"Diagnóstico a domicilio: ${DIAGNOSTICO} + ${CARGO_DOMICILIO} = ${DIAGNOSTICO + CARGO_DOMICILIO} MXN. "
     "No confirmes fecha ni hora de la visita: eso lo concreta un responsable."
 )

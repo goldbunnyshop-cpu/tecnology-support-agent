@@ -38,7 +38,7 @@ def test_guardia_reemplaza_cifra_inventada():
 def test_guardia_respeta_precio_valido_y_otros_servicios():
     ok = "El display original del iPhone 12 Pro cuesta $2,100 MXN"
     assert asyncio.run(guardia(ok, "display", H)) == ok
-    ps5 = "El mantenimiento de PS5 cuesta $1,400"
+    ps5 = "El mantenimiento de PS5 cuesta $1,900"
     assert asyncio.run(guardia(ps5, "mantenimiento ps5", H)) == ps5
     sin_precio = "¿Del display del iPhone 12 Pro?"
     assert asyncio.run(guardia(sin_precio, "display", H)) == sin_precio

@@ -85,9 +85,9 @@ def test_precio_en_modo_domicilio_lo_contesta_flujo_normal():
 
 def test_cotizacion_previa_ps5_desglose():
     h = _h(("user", "cuánto el mantenimiento de ps5"),
-           ("assistant", "El mantenimiento de PS5 es de $1,400 MXN, incluye limpieza y pasta térmica."))
+           ("assistant", "El mantenimiento de PS5 es de $1,900 MXN, incluye limpieza y pasta térmica."))
     d = evaluar_domicilio("lo pueden hacer a domicilio?", h)
-    assert "$1,400 + servicio a domicilio $400 = *$1,800 MXN*" in d.texto and not d.transferir
+    assert "$1,900 + servicio a domicilio $400 = *$2,300 MXN*" in d.texto and not d.transferir
 
 
 def test_cotizacion_display_varias_opciones():
