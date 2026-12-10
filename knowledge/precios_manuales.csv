@@ -1,7 +1,7 @@
-marca,modelo,generica,original,premium,nota_generica,nota_original,glass,nota_glass
-SAMSUNG,A55,1200,1800,,Pierde la función de huella en la pantalla.,,,
-SAMSUNG,S23 ULTRA,2100,4250,,Pierde la función de huella en la pantalla.,,3100,"Tarda 24 horas. Aplica solo cuando no hay tinta corrida y todo el display tiene touch; aun así hay riesgo de que aparezcan lunares."
-MOTOROLA,RAZR 50,,4800,,,,,
-MOTOROLA,RAZR 50 ULTRA,,4800,,,,,
-MOTOROLA,RAZR 60,,5300,,,,,
-MOTOROLA,RAZR 60 ULTRA,,5300,,,,,
+marca,modelo,generica,original,premium,nota_generica,nota_original,glass,nota_glass,externo,nota_externo
+SAMSUNG,A55,1200,1800,,Pierde la función de huella en la pantalla.,,,,,
+SAMSUNG,S23 ULTRA,2100,4250,,Pierde la función de huella en la pantalla.,,3100,Tarda 24 horas. Aplica solo cuando no hay tinta corrida y todo el display tiene touch; aun así hay riesgo de que aparezcan lunares.,,
+MOTOROLA,RAZR 50,,4800,,,Precio del display interno (el plegable).,,,2800,
+MOTOROLA,RAZR 50 ULTRA,,4800,,,Precio del display interno (el plegable).,,,,
+MOTOROLA,RAZR 60,,5300,,,Precio del display interno (el plegable).,,,,
+MOTOROLA,RAZR 60 ULTRA,,5300,,,Precio del display interno (el plegable).,,,,

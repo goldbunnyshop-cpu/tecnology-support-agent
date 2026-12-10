@@ -1017,7 +1017,11 @@ def precios_manuales_otras() -> dict[tuple[str, str], dict]:
                 v = re.sub(r"[^\d]", "", fila.get("glass") or "")
                 if v and int(v) > 0:
                     d["GLASS"] = int(v)   # servicio de glass (cambio solo del vidrio), opcional
-                for col, cat in (("nota_generica", "GENERICA"), ("nota_original", "ORIGINAL"), ("nota_glass", "GLASS")):
+                v = re.sub(r"[^\d]", "", fila.get("externo") or "")
+                if v and int(v) > 0:
+                    d["EXTERNO"] = int(v)  # display externo (pantalla pequeña de plegables), opcional
+                for col, cat in (("nota_generica", "GENERICA"), ("nota_original", "ORIGINAL"), ("nota_glass", "GLASS"),
+                                 ("nota_externo", "EXTERNO")):
                     if (fila.get(col) or "").strip():
                         d[f"nota_{cat}"] = fila[col].strip()
                 tabla[(marca, _clave_modelo_manual(modelo))] = d
@@ -1045,6 +1049,9 @@ def cotizar_manual_otras(marca: str, modelo: str) -> str | None:
             nota = d.get(f"nota_{cat}", "")
             icono = {"GENERICA": "🔹", "ORIGINAL": "🔸", "PREMIUM": "⭐"}[cat]
             bloques.append(f"{icono} {etiqueta}: ${d[cat]:,} MXN\n{desc}{(' ' + nota) if nota else ''}")
+    if "EXTERNO" in d:
+        nota = d.get("nota_EXTERNO", "")
+        bloques.append(f"📱 Display externo (pantalla pequeña): ${d['EXTERNO']:,} MXN" + (f"\n{nota}" if nota else ""))
     if "GLASS" in d:
         nota = d.get("nota_GLASS", "")
         bloques.append(f"🛠️ Servicio de glass: ${d['GLASS']:,} MXN" + (f"\n{nota}" if nota else ""))
