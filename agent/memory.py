@@ -751,6 +751,31 @@ async def reactivar_numero(telefono: str, reactivado_por: str = "sistema") -> tu
         return True, msg
 
 
+async def reactivar_numero_si_razon(telefono: str, razon: str, reactivado_por: str = "sistema") -> tuple[bool, str]:
+    """
+    Reactiva un número detenido SOLO si el stop activo se creó con esa `razon`
+    (p. ej. "etiqueta_pin"). Un stop manual u opt-out de cliente no se toca.
+    """
+    if not telefono:
+        return False, "❌ Número inválido"
+    variantes = _variantes_telefono(telefono)
+    async with async_session() as session:
+        result = await session.execute(
+            select(StoppedNumber).where(
+                StoppedNumber.numero.in_(variantes),
+                StoppedNumber.activo == True,
+                StoppedNumber.razon == razon,
+            )
+        )
+        stopped = result.scalar_one_or_none()
+        if not stopped:
+            return False, f"⚠️ {telefono} no tiene un stop activo con razón '{razon}'"
+        stopped.activo = False
+        await session.commit()
+        logger.info(f"[ON] {telefono} reactivado (razon={razon}) por {reactivado_por}")
+        return True, f"✅ REACTIVADO: {telefono}"
+
+
 async def listar_numeros_stopped() -> list[dict]:
     """Retorna lista de números actualmente detenidos."""
     async with async_session() as session:

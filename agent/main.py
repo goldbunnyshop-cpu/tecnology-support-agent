@@ -494,11 +494,17 @@ async def lifespan(app: FastAPI):
     scheduler_task = asyncio.create_task(iniciar_scheduler())
     logger.info("[INIT] ✅ Scheduler principal activo")
 
+    # 5b. Reconciliación de la etiqueta 📌 (detiene chats marcados aunque se haya perdido el webhook)
+    from agent import etiqueta_stop as _etq_stop
+    pin_task = asyncio.create_task(_etq_stop.loop_reconciliar(_es_numero_interno))
+    logger.info("[INIT] ✅ Reconciliación de etiqueta 📌 activa")
+
     yield
 
     # Cleanup
     if scheduler_task:
         scheduler_task.cancel()
+    pin_task.cancel()
     logger.info("[SHUTDOWN] Servidor detenido")
 
 
@@ -883,10 +889,31 @@ async def messenger_handler(request: Request):
 @app.post("/webhook")
 @app.post("/webhook/messages")
 @app.post("/webhook/messages/messages")
+@app.api_route("/webhook/chats", methods=["POST", "PATCH"])
+@app.api_route("/webhook/chats/patch", methods=["POST", "PATCH"])
+@app.api_route("/webhook/chats/chats", methods=["POST", "PATCH"])
 async def webhook_handler(request: Request):
     # ⚠️ Responder 200 a Whapi de INMEDIATO y procesar en segundo plano.
     # Si se procesa inline, la llamada a Claude (5-15s) agota el timeout del webhook
     # de Whapi → marca el webhook como fallido y reintenta (duplicados + lentitud).
+    # ── Etiqueta 📌 (evento chats.patch de Whapi): detiene/reactiva el bot en ese chat ──
+    try:
+        _body_evento = await request.json()  # Starlette lo cachea; el provider lo vuelve a leer
+        if isinstance(_body_evento, dict) and "chats_updates" in _body_evento:
+            from agent import etiqueta_stop
+
+            async def _avisar_pin(texto: str):
+                await proveedor.enviar_mensaje(GRUPO_INTERNO, texto)
+
+            tarea = asyncio.create_task(
+                etiqueta_stop.procesar_chats_patch(_body_evento, _es_numero_interno, _avisar_pin)
+            )
+            _tareas_fondo.add(tarea)
+            tarea.add_done_callback(_tareas_fondo.discard)
+            return {"status": "ok"}
+    except Exception as e:
+        logger.error(f"[WEBHOOK] Error revisando evento de etiquetas: {e}")
+
     try:
         # No leer request.body() aquí — el provider lo lee con request.json()
         mensajes = await proveedor.parsear_webhook(request)
