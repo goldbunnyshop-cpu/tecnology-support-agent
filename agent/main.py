@@ -1142,6 +1142,15 @@ async def _procesar_lote_mensajes(mensajes):
 
                 logger.info(f"[{asesor}] {msg.telefono}: {msg.texto[:60]}")
 
+                # ── Confirmación de cita (SÍ / CANCELAR) ──
+                from agent.confirmacion_cita import procesar_respuesta as _procesar_confirmacion
+                _resp_conf = await _procesar_confirmacion(msg.telefono, msg.texto, proveedor)
+                if _resp_conf:
+                    await guardar_mensaje(msg.telefono, "user", msg.texto)
+                    await guardar_mensaje(msg.telefono, "assistant", _para_historial(_resp_conf))
+                    await proveedor.enviar_mensaje(msg.telefono, _resp_conf)
+                    continue
+
                 # ── Cargar perfil del cliente ──
                 perfil = await obtener_perfil(msg.telefono)
                 log_estado_memoria(msg.telefono, perfil)
@@ -1470,6 +1479,12 @@ async def _procesar_lote_mensajes(mensajes):
                                 respuesta = resultado["confirmacion"]
                                 if evento_id:
                                     await marcar_confirmacion_cita_enviada(msg.telefono, evento_id)
+                                # Reagendado: borrar citas futuras anteriores del mismo cliente
+                                # (evita recordatorios de la fecha vieja)
+                                from agent.reagendado import reagendar_limpiando
+                                asyncio.create_task(
+                                    reagendar_limpiando(msg.telefono, resultado["nombre"], fh, evento_id)
+                                )
                                 asyncio.create_task(
                                     notificar_cita_agendada(
                                         proveedor=proveedor,

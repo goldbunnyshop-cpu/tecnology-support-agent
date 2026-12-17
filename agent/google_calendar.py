@@ -431,6 +431,7 @@ def _parsear_evento(ev: dict) -> dict | None:
         "problema":    problema,
         "hora":        hora_txt,
         "fecha_txt":   fecha_txt,
+        "inicio":      start,
     }
 
 

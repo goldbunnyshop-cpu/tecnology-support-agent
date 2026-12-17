@@ -423,9 +423,11 @@ async def ejecutar_recordatorios_cita():
         mensaje = (
             f"¡Hola {nombre}! 😊 Te recordamos que tienes una cita{equipo_txt} "
             f"en nuestro módulo hoy a las *{hora_txt}*. "
-            f"Te esperamos en Plazuela de la Fama 1, Col. La Fama, Tlalpan, CDMX. "
-            f"¿Confirmas tu asistencia? ✅"
+            f"Te esperamos en Plazuela de la Fama 1, Col. La Fama, Tlalpan, CDMX."
         )
+        from agent.confirmacion_cita import estado_evento
+        if await estado_evento(evento_id) != "confirmada":
+            mensaje += " ¿Confirmas tu asistencia? ✅"
 
         # Registrar ANTES de enviar → evita race condition cuando dos
         # instancias del scheduler corren simultáneamente y ambas pasan
@@ -476,12 +478,14 @@ async def ejecutar_recordatorios_24h_cliente():
         mensaje = (
             f"¡Hola {nombre}! 😊 Te recordamos que *mañana* tienes tu cita{equipo_txt} "
             f"en nuestro módulo a las *{hora_txt}*. "
-            f"Te esperamos en Plazuela de la Fama 1, Col. La Fama, Tlalpan, CDMX. "
-            f"¿Confirmas tu asistencia? ✅"
+            f"Te esperamos en Plazuela de la Fama 1, Col. La Fama, Tlalpan, CDMX.\n\n"
+            f"Responde *SÍ* para confirmar o *CANCELAR* si no podrás venir ✅"
         )
 
         # Registrar ANTES de enviar → evita duplicados por paralelismo
         await registrar_recordatorio(evento_id_24h, phone_fmt)
+        from agent.confirmacion_cita import registrar_pendiente
+        await registrar_pendiente(ev["id"], phone_fmt, nombre, ev.get("inicio", ""))
         enviado = await proveedor.enviar_mensaje(phone_fmt, mensaje)
         if enviado:
             await guardar_mensaje(phone_fmt, "assistant", mensaje)
@@ -762,6 +766,9 @@ async def _loop_recordatorios():
         try:
             await ejecutar_recordatorios_cita()          # recordatorio 1h antes al cliente
             await ejecutar_recordatorios_24h_cliente()   # recordatorio 24h antes al cliente
+            from agent.confirmacion_cita import revisar_pendientes
+            from agent.providers import obtener_proveedor
+            await revisar_pendientes(obtener_proveedor())  # 2º aviso y liberación si no responde
         except Exception as e:
             logger.error(f"Error en scheduler de recordatorios: {e}")
 
