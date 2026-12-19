@@ -24,8 +24,10 @@ CARGO_DOMICILIO = 400        # cargo fijo por servicio a domicilio, sobre cualqu
 DIAGNOSTICO = 200            # diagnóstico normal (bonificable); a domicilio = 200 + 400
 
 NOTA_CARGO = (
-    f"El servicio a domicilio tiene un cargo de ${CARGO_DOMICILIO} adicional al precio de la reparación "
-    f"(si se requiere diagnóstico: ${DIAGNOSTICO} + ${CARGO_DOMICILIO} = ${DIAGNOSTICO + CARGO_DOMICILIO})."
+    f"El servicio a domicilio tiene un cargo de ${CARGO_DOMICILIO} adicional al precio del mantenimiento. "
+    f"Las reparaciones no se hacen a domicilio: recolectamos el equipo, lo reparamos en el módulo y se lo entregamos, "
+    f"con el mismo cargo de ${CARGO_DOMICILIO} por recolección y entrega. "
+    f"Si necesita diagnóstico: ${DIAGNOSTICO} + ${CARGO_DOMICILIO} = ${DIAGNOSTICO + CARGO_DOMICILIO}, y los ${DIAGNOSTICO} se bonifican si acepta el presupuesto."
 )
 
 RESPUESTA_DOMICILIO = (
@@ -306,8 +308,9 @@ def _ultima_cotizacion(historial: list[dict] | None) -> str:
 INSTRUCCION_CLAUDE = (
     "⚠️ NOTA SISTEMA — SERVICIO A DOMICILIO: este cliente pidió servicio a domicilio. "
     f"A CUALQUIER precio que menciones súmale ${CARGO_DOMICILIO} y muéstralo con desglose, ej.: "
-    f"\"Mantenimiento PS5 $1,900 + servicio a domicilio ${CARGO_DOMICILIO} = $2,300 MXN\". "
-    f"Diagnóstico a domicilio: ${DIAGNOSTICO} + ${CARGO_DOMICILIO} = ${DIAGNOSTICO + CARGO_DOMICILIO} MXN. "
+    f"\"Mantenimiento PS5 $1,800 + servicio a domicilio ${CARGO_DOMICILIO} = $2,200 MXN\". "
+    "A domicilio SOLO se hace mantenimiento. Las reparaciones (controles, HDMI, pantallas, etc.) NO se hacen a domicilio: "
+    f"se recolecta el equipo, se repara en el módulo y se entrega, con el mismo cargo extra de ${CARGO_DOMICILIO} por recolección y entrega. "
     "No confirmes fecha ni hora de la visita: eso lo concreta un responsable."
 )
 

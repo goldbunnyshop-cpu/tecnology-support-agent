@@ -101,7 +101,7 @@ def test_cotizacion_display_varias_opciones():
 
 
 def test_diagnostico_domicilio():
-    assert "$200 + $400 = $600" in NOTA_CARGO
+    assert "$200 + $400 = $600" in NOTA_CARGO and "recolectamos" in NOTA_CARGO and "no se hacen a domicilio" in NOTA_CARGO
 
 
 def test_despues_de_transferir_no_repite():
