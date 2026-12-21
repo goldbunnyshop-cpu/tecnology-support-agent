@@ -260,6 +260,10 @@ async def _avisar_upgrade(telefono: str, texto: str, historial: list[dict], ases
     logger.info(f"[UPGRADE] Aviso de venta de mejora al grupo — {telefono} — {'✅' if ok else '❌'}")
 
 
+class _DiaCerrado(Exception):
+    """El [[AGENDAR]] cae en un día sin laborar: no se agenda."""
+
+
 class _CitaYaExiste(Exception):
     """El [[AGENDAR]] corresponde a una cita que ya está guardada."""
 
@@ -1456,6 +1460,10 @@ async def _procesar_lote_mensajes(mensajes):
                         fh = datetime.strptime(
                             f"{tag['fecha']} {tag['hora']}", "%Y-%m-%d %H:%M"
                         ).replace(tzinfo=ZONA_CDMX)
+                        from agent.horario import dia_cerrado, mensaje_dia_cerrado
+                        if dia_cerrado(fh.date()):
+                            logger.warning(f"[CALENDAR] [[AGENDAR]] en día cerrado {fh.date()} — {msg.telefono}; no se agenda")
+                            raise _DiaCerrado(mensaje_dia_cerrado(fh.date()))
                         if await existe_cita_cercana(msg.telefono, fh):
                             # Claude repitió el tag (ej. el cliente dijo "gracias"): la cita ya existe.
                             # No crear otro evento en Calendar ni otra notificación al grupo.
@@ -1564,6 +1572,8 @@ async def _procesar_lote_mensajes(mensajes):
                                         telefono=msg.telefono,
                                     )
                                 )
+                    except _DiaCerrado as e:
+                        respuesta = str(e)
                     except _CitaYaExiste:
                         respuesta = quitar_tags(respuesta)
                     except Exception as e:

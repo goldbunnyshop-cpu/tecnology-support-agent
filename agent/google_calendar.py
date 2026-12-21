@@ -271,6 +271,11 @@ def _slots_sync(fecha: date) -> list[str]:
         logger.info(f"[CALENDAR] Día no hábil, sin slots")
         return []
 
+    from agent.horario import dia_cerrado
+    if dia_cerrado(fecha):
+        logger.info(f"[CALENDAR] {fecha} es día cerrado (sin laborar) — sin slots")
+        return []
+
     todos = _todos_slots(fecha)
     todos_str = [s.strftime("%H:%M") for s in todos]
     logger.info(f"[CALENDAR] Slots generados ({len(todos)}): {', '.join(todos_str)}")
@@ -540,6 +545,16 @@ def formatear_slots_para_claude(slots: list[str], fecha: date) -> str:
     mes = MESES_ES.get(fecha.month, "")
     fecha_str = f"{dia} {fecha.day} de {mes}"
 
+    from agent.horario import dia_cerrado, proximo_dia_abierto
+    if dia_cerrado(fecha):
+        sig = proximo_dia_abierto(fecha)
+        return (
+            f"══ {fecha_str.upper()} — MÓDULO CERRADO ══\n"
+            f"⛔ Ese día NO laboramos. NO agendes cita ni emitas [[AGENDAR]]. Avisa al cliente con amabilidad "
+            f"y ofrece el siguiente día de atención: {DIAS_ES[sig.weekday()]} {sig.day} de {MESES_ES[sig.month]}.\n"
+            f"════════════════════════════════════════════════════"
+        )
+
     if not slots:
         return (
             f"══ DISPONIBILIDAD REAL — {fecha_str.upper()} ══\n"
@@ -583,6 +598,10 @@ def formatear_slots_multiples_para_claude(dias: list[tuple[date, list[str]]]) ->
         mes_nombre = MESES_ES.get(fecha.month, "")
         fecha_str = f"{dia_nombre} {fecha.day} de {mes_nombre}"
 
+        from agent.horario import dia_cerrado
+        if dia_cerrado(fecha):
+            partes.append(f"⛔ {fecha_str.capitalize()}: MÓDULO CERRADO, no laboramos ese día (NO agendar; ofrece otro día)")
+            continue
         if not slots:
             partes.append(f"📅 {fecha_str.capitalize()}: Todos los horarios están ocupados ese día")
             continue

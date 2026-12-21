@@ -22,7 +22,49 @@ CIERRE_MODULO = {d: time(20, 0) for d in range(7)}
 HORARIO_ESPECIAL = {
     date(2026, 11, 22): (time(14, 0), time(19, 0)),  # domingo: 2:00 pm a 7:00 pm
 }
+# Días SIN LABORAR (módulo cerrado). El bot NO agenda citas esos días y avisa al cliente.
+# Se apaga solo: pasada la fecha ya no aplica. fecha -> motivo
+DIAS_CERRADOS = {
+    date(2026, 12, 24): "Nochebuena",
+    date(2026, 12, 25): "Navidad",
+    date(2026, 12, 31): "Fin de Año",
+    date(2027, 1, 1): "Año Nuevo",
+}
+_MESES = ["", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+          "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 _DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def dia_cerrado(fecha: date) -> bool:
+    """True si el módulo NO labora ese día (no se agenda)."""
+    return fecha in DIAS_CERRADOS
+
+
+def _txt_fecha(f: date) -> str:
+    return f"{_DIAS[f.weekday()]} {f.day} de {_MESES[f.month]}"
+
+
+def proximo_dia_abierto(fecha: date) -> date:
+    """Primer día laborable posterior a `fecha`."""
+    d = fecha + timedelta(days=1)
+    while dia_cerrado(d):
+        d += timedelta(days=1)
+    return d
+
+
+def mensaje_dia_cerrado(fecha: date) -> str:
+    """Mensaje fijo al cliente cuando pide cita en un día cerrado."""
+    sig = proximo_dia_abierto(fecha)
+    return (
+        f"Ese día ({_txt_fecha(fecha)}) el módulo estará cerrado por descanso de fin de año 🎄. "
+        f"Con gusto te agendo otro día; nuestro siguiente día de atención es el {_txt_fecha(sig)} "
+        f"a partir de las 11:30 am. ¿Qué día y horario te queda mejor? 😊"
+    )
+
+
+def _cierres_vigentes(hoy: date, dias: int = 14) -> list[date]:
+    """Días cerrados desde hoy hasta hoy+dias (para avisar proactivamente)."""
+    return sorted(f for f in DIAS_CERRADOS if hoy <= f <= hoy + timedelta(days=dias))
 
 
 def _ahora(ahora: datetime | None = None) -> datetime:
@@ -51,16 +93,21 @@ def _hora_txt(t: time) -> str:
 
 def fuera_de_horario(ahora: datetime | None = None) -> bool:
     a = _ahora(ahora)
+    if dia_cerrado(a.date()):
+        return True  # día sin laborar: todo el día fuera de horario
     return a.time() < _apertura(a.date()) or a.time() >= _cierre(a.date())
 
 
 def proxima_apertura(ahora: datetime | None = None) -> datetime:
     a = _ahora(ahora)
-    ap_hoy = _apertura(a.date())
-    hoy = a.replace(hour=ap_hoy.hour, minute=ap_hoy.minute, second=0, microsecond=0)
-    if a < hoy:
-        return hoy
+    if not dia_cerrado(a.date()):
+        ap_hoy = _apertura(a.date())
+        hoy = a.replace(hour=ap_hoy.hour, minute=ap_hoy.minute, second=0, microsecond=0)
+        if a < hoy:
+            return hoy
     m = a + timedelta(days=1)
+    while dia_cerrado(m.date()):  # saltar días sin laborar
+        m += timedelta(days=1)
     t = _apertura(m.date())
     return m.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
 
@@ -128,6 +175,24 @@ def nota_claude(ahora: datetime | None = None) -> str:
             f"para otro día. Pide una disculpa breve por la molestia si cambia su plan. "
             f"Para otros días el horario normal no cambia.\n"
         )
+    cierres = _cierres_vigentes(a.date())
+    aviso_cierre = ""
+    if cierres:
+        lista = ", ".join(_txt_fecha(f) for f in cierres)
+        aviso_cierre = (
+            f"⛔ DÍAS SIN LABORAR (módulo CERRADO, no hay citas ni atención): {lista}. "
+            f"NUNCA agendes ni ofrezcas cita en esas fechas ni emitas [[AGENDAR]] para ellas. "
+            f"Si el cliente pide uno de esos días, avísale con amabilidad que ese día no laboramos y "
+            f"ofrécele el siguiente día de atención. Si menciona que vendrá en esas fechas, aclárale que "
+            f"estaremos cerrados. Si hoy es previo a un cierre, menciónalo brevemente una sola vez "
+            f"al hablar de citas o visitas (no lo repitas en cada mensaje).\n"
+        )
+    if dia_cerrado(a.date()):
+        aviso_cierre += (
+            f"⚠️ HOY el módulo está CERRADO ({DIAS_CERRADOS[a.date()]}): no hay atención presencial ni citas hoy. "
+            f"Puedes cotizar e informar; di que retomamos {texto_retoma(ahora)}.\n"
+        )
+    aviso_esp = aviso_cierre + aviso_esp
     if not fuera_de_horario(ahora):
         return aviso_esp.rstrip("\n")
     return aviso_esp + (
