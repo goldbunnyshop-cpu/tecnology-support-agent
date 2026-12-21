@@ -655,6 +655,32 @@ async def admin_avisar_citas_hoy(request: Request, confirmar: bool = False):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/admin/avisar-cierre")
+@app.post("/admin/avisar-cierre")
+async def admin_avisar_cierre(request: Request, confirmar: bool = False):
+    """
+    Avisa a los clientes con cita en días SIN LABORAR (agent/horario.py::DIAS_CERRADOS).
+    Sin ?confirmar=true es DRY-RUN (solo lista destinatarios y el mensaje).
+    Requiere header X-Admin-Token, o ?token=... (para abrirlo desde el navegador).
+    """
+    admin_token = os.getenv("ADMIN_TOKEN", "").strip()
+    token_header = (request.headers.get("X-Admin-Token", "") or request.query_params.get("token", "")).strip()
+    if not admin_token or token_header != admin_token:
+        raise HTTPException(status_code=401, detail="No autorizado")
+
+    from agent.aviso_cierre import avisar_cierre
+    try:
+        if confirmar:
+            simulado = await avisar_cierre(proveedor, confirmar=False)
+            asyncio.create_task(avisar_cierre(proveedor, confirmar=True))
+            simulado["modo"] = "ENVIO INICIADO EN SEGUNDO PLANO (revisa logs: [AVISO-CIERRE])"
+            return simulado
+        return await avisar_cierre(proveedor, confirmar=False)
+    except Exception as e:
+        logger.error(f"[ADMIN] Error en avisar-cierre: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/diagnostico/grupos")
 async def diagnostico_grupos():
     """
